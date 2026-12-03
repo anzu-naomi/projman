@@ -9,11 +9,12 @@ helpFile="${projmanDir}/help.txt"
 indexDir="${projmanDir}/index"
 
 #utilities
-argNotZero() {
-	if [ -z "${1}" ]; then return 1; fi
-	return 0
+argIsZero() {
+	if [ -z "${1}" ]; then return 0; fi
+	return 1
 }
 
+#file ops
 testForFile() {
 	if [ -f "${1}" ]; then return 0; fi
 	return 1;
@@ -24,42 +25,68 @@ testForDir() {
 	return 1
 }
 
-getFileContent() {
-	if ! cat "${1}"; then return 1; fi
-	return 0
+readFile() {
+	if cat "${1}"; then return 0; fi
+	return 1
 }
-	if testForFile "${1}"; then
+
+writeFile() {
+	if echo "${2}" > "${1}"; then return 0; fi
+	return 1
+}
+
+deleteFile() {
+	if rm -f "${1}"; then return 0; fi
+	return 1
+}
+
+deleteDir() {
+	if rm -rf "${1}"; then return 0; fi
+	return 1
+}
+
+#projmanUtilities
+projmanTestForIndex() {
+	if testForFile "${projmanDir}/${1}"; then return 0; fi
+	return 1
+}
+
+projmanReadIndex() {
+	if cat "${projmanDir}/${1}"; then return 0; fi
+	return 1;
+}
+
+#POSSIBLY REDUNDANT
+projmanTestForDirFromIndex() {
+	if testForDir "$(projmanReadIndex "${1}")"; then return 0; fi
+	return 1
+}
 
 #projman checkers
 projmanHasDir() {
-	if ! [ -d "${projmanDir}" ]; then
-		echo "projman is not initialized. consider setting it up."
-		echo "see \"projman help\" for more details on usage."
-		return 1
-	fi
-	return 0
+	if  testForDir "${projmanDir}"; then return 0; fi
+	
+	echo "projman is not initialized. consider setting it up."
+	echo "see \"projman help\" for more details on usage."
+	return 1
 }
 
 projmanHasConfigFile() {
-	if ! projmanHasDir; then return 1; fi
-	if ! [ -f "${configFile}" ]; then
-		echo "projman does not have a proper config file."
-		echo "consider fixing by generating a new one."
-		echo "see \"projman help\" for more details on usage."
-		return 1
-	fi
-	return 0
+	if testForFile "${configFile}"; then return 0; fi
+
+	echo "projman does not have a proper config file."
+	echo "consider fixing by generating a new one."
+	echo "see \"projman help\" for more details on usage."
+	return 1
 }
 
 projmanHasIndexDir() {
-	if ! projmanHasDir; then return 1; fi
-	if ! [ -d "${indexDir}" ]; then
-		echo "projman does not have an index directory"
-		echo "consider fixing by generating a new one."
-		echo "see \"projman help\" for more details on usage."
-		return 1
-	fi
-	return 0
+	if testForDir "${indexDir}"; then return 0; fi
+
+	echo "projman does not have an index directory"
+	echo "consider fixing by generating a new one."
+	echo "see \"projman help\" for more details on usage."
+	return 1
 }
 
 projmanIsConfigured() {
@@ -68,27 +95,16 @@ projmanIsConfigured() {
 	return 0
 }
 
-
 #new
-projmanHasIndex() {
-	if ! [ -f "${indexDir}/${1}" ]; then
-		return 1
-	fi
-	return 0
-}
-
-projmanHasDirTree() {
-	if [ -d "${1}" ]; then return 0; fi
-	return 1
-}
-
 projmanCreateIndex() {
-	touch "${indexDir}/${1}"
-	echo "${2}" > "${indexDir}/${1}"
+	if projmanTestForIndex "${1}"; then return 1; fi
+	writeFile "${projmanDir}/${1}" "${2}"
 	return 0;
 }
 
 projmanCreateDirTree() {
+	if testForDir "$(pwd)/${1}"; then return 1; fi
+
 	mkdir "${1}"
 	mkdir "${1}/bin" "${1}/obj" "${1}/lib" "${1}/src"
 	touch "${1}/Makefile"
@@ -96,21 +112,11 @@ projmanCreateDirTree() {
 }
 
 projmanCreate() {
-	if ! projmanIsConfigured; then return 1; fi
-	if ! argNotZero "${2}"; then 
+	if argIsZero "${2}"; then 
 		echo "specify the new project's name."
 		return 1 
 	fi
-
-	if projmanHasIndex "${2}"; then
-		echo "index already exists, aborting."
-		return 1
-	fi
-
-	if projmanHasDirTree "${2}"; then
-		echo "directory named \"${2}\" exists here, aborting."
-		return 1
-	fi
+	if ! projmanIsConfigured; then return 1; fi
 
 	if ! projmanCreateIndex "${2}" "$(pwd)/${2}"; then return 1; fi
 	if ! projmanCreateDirTree "${2}"; then return 1; fi
@@ -119,34 +125,26 @@ projmanCreate() {
 
 #delete
 projmanDeleteIndex() {
-	rm -f "${1}"
-	return 0
+	if ! projmanTestForIndex; then return 1; fi
+	if deleteFile "${indexDir}/${1}"; then return 0; fi
+	return 1
 }
 
 projmanDeleteDirTree() {
-	rm -rf "${1}"
-	return 0
+	if ! projmanTestForDirFromIndex "${1}" ; then return 1; fi
+	if deleteDir "$(projmanReadIndex "${1}")"; then return 0; fi
+	return 1
 }
 
 projmanDelete() {
 	if ! projmanIsConfigured; then return 1; fi
-	if ! argNotZero "${2}"; then
+	if argIsZero "${2}"; then
 		echo "specify the projects name for deletion."
 		return 1
 	fi
 
-	if ! projmanHasIndex "${2}"; then
-		echo "project is not indexed, aborting."
-		return 1
-	fi
-
-	if ! projmanHasDirTree "${2}"; then
-		echo "project exists but the directory does not... abort."
-		return 1
-	fi
-
-	if projmanDeleteDirTree "${2}"; then return 1; fi
-	if projmanDeleteIndex "${2}"; then return 1; fi
+	if ! projmanDeleteDirTree "${2}"; then return 1; fi
+	if ! projmanDeleteIndex "${2}"; then return 1; fi
 	return 0
 }
 
