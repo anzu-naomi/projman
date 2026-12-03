@@ -1,0 +1,17 @@
+usage: projman <action> <args...>
+
+PROJECT ACTIONS:
+	new    - creates a new project
+	delete - deletes an existing project
+	list   - lists all created projects
+	goto   - changes directory to the project.
+
+PROJMAN ACTIONS:
+	config - configure projman
+	help   - display this message
+
+EXAMPLES:
+	"projman new myProject"    - creates a project dir where u are.
+	"projman delete myProject" - deletes the project dir.
+	"projman list"             - lists all created projects.
+	". projman goto myProject" - changes directory of the current shell to the project's.

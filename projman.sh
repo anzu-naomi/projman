@@ -6,7 +6,7 @@
 projmanDir="${HOME}/.projman"
 configFile="${projmanDir}/projman.conf"
 helpFile="${projmanDir}/help.txt"
-indexDir="${projmanDir}/indices"
+indexDir="${projmanDir}/index"
 
 projmanHasDir() {
 	if ! [ -d "${projmanDir}" ]; then
@@ -59,6 +59,11 @@ projmanHasIndex() {
 	return 0
 }
 
+projmanHasDirTree() {
+	if [ -d "${1}" ]; then return 0; fi
+	return 1
+}
+
 projmanCreateIndex() {
 	touch "${indexDir}/${1}"
 	echo "${2}" > "${indexDir}/${1}"
@@ -84,7 +89,7 @@ projmanNew() {
 		return 1
 	fi
 
-	if projmanHasDir "${2}"; then
+	if projmanHasDirTree "${2}"; then
 		echo "directory named \"${2}\" exists here, aborting."
 		return 1
 	fi
@@ -105,9 +110,11 @@ projmanConfigInit() {
 	mkdir "${indexDir}"
 	touch "${configFile}"
 	touch "${helpFile}"
+
 	return 0
 }
 
+#do not do the config yet.
 projmanConfig() {
 	case "${2}" in 
 		"init") projmanConfigInit "${@}";;
@@ -131,5 +138,3 @@ case "${1}" in
 	"help")   projmanHelp "${@}";;
 	"config") projmanConfig "${@}";;
 esac
-
-return "${?}"
