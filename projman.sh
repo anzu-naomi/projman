@@ -8,7 +8,6 @@ configFile="${projmanDir}/projman.conf"
 helpFile="${projmanDir}/help.txt"
 indexDir="${projmanDir}/indices"
 
-#basic projman checks before starting
 projmanHasDir() {
 	if ! [ -d "${projmanDir}" ]; then
 		echo "projman is not initialized. consider setting it up."
@@ -52,12 +51,7 @@ argNotZero() {
 	return 0
 }
 
-#let's implement "projman new myProject"
-#projmanNew assumes that projman is configured, and is fed with all args
-#expects to be executed where the project directory will reside.
-
-#start projman new
-#arg 1: index name
+#new
 projmanHasIndex() {
 	if ! [ -f "${indexDir}/${1}" ]; then
 		return 1
@@ -65,16 +59,12 @@ projmanHasIndex() {
 	return 0
 }
 
-#arg 1: index name
-#arg 2: directory path inside index
 projmanCreateIndex() {
 	touch "${indexDir}/${1}"
 	echo "${2}" > "${indexDir}/${1}"
 	return 0;
 }
 
-#i dont care, this is just for C projects.
-#arg 1: dir name
 projmanCreateDirTree() {
 	mkdir "${1}"
 	mkdir "${1}/bin" "${1}/obj" "${1}/lib" "${1}/src"
@@ -82,9 +72,6 @@ projmanCreateDirTree() {
 	return 0
 }
 
-# for this is passed with ${@},
-# arg 1: "new"
-# arg 2: project name
 projmanNew() {
 	if ! projmanIsConfigured; then return 1; fi
 	if ! argNotZero "${2}"; then 
@@ -106,11 +93,43 @@ projmanNew() {
 	if ! projmanCreateDirTree "${2}"; then return 1; fi
 	return 0
 }
-#end projman new
+
+#config
+projmanConfigInit() {
+	if projmanIsConfigured; then
+		echo "cannot initialize projman: already configured."
+		return 1
+	fi
+
+	mkdir "${projmanDir}"
+	mkdir "${indexDir}"
+	touch "${configFile}"
+	touch "${helpFile}"
+	return 0
+}
+
+projmanConfig() {
+	case "${2}" in 
+		"init") projmanConfigInit "${@}";;
+	esac
+	return 0
+}
+
+#help
+projmanHelp() {
+	if [ -f "${helpFile}" ]; then
+		cat "${helpFile}"
+		return 0
+	fi
+	return 1
+}
 
 case "${1}" in
 	"new")    projmanNew "${@}";;
 	"delete") projmanDelete "${@}";;
 	"list")   projmanList "${@}";;
+	"help")   projmanHelp "${@}";;
 	"config") projmanConfig "${@}";;
 esac
+
+return "${?}"
