@@ -8,6 +8,29 @@ configFile="${projmanDir}/projman.conf"
 helpFile="${projmanDir}/help.txt"
 indexDir="${projmanDir}/index"
 
+#utilities
+argNotZero() {
+	if [ -z "${1}" ]; then return 1; fi
+	return 0
+}
+
+testForFile() {
+	if [ -f "${1}" ]; then return 0; fi
+	return 1;
+}
+
+testForDir() {
+	if [ -d "${1}" ]; then return 0; fi
+	return 1
+}
+
+getFileContent() {
+	if ! cat "${1}"; then return 1; fi
+	return 0
+}
+	if testForFile "${1}"; then
+
+#projman checkers
 projmanHasDir() {
 	if ! [ -d "${projmanDir}" ]; then
 		echo "projman is not initialized. consider setting it up."
@@ -45,11 +68,6 @@ projmanIsConfigured() {
 	return 0
 }
 
-#utilities
-argNotZero() {
-	if [ -z "${1}" ]; then return 1; fi
-	return 0
-}
 
 #new
 projmanHasIndex() {
@@ -77,7 +95,7 @@ projmanCreateDirTree() {
 	return 0
 }
 
-projmanNew() {
+projmanCreate() {
 	if ! projmanIsConfigured; then return 1; fi
 	if ! argNotZero "${2}"; then 
 		echo "specify the new project's name."
@@ -98,6 +116,40 @@ projmanNew() {
 	if ! projmanCreateDirTree "${2}"; then return 1; fi
 	return 0
 }
+
+#delete
+projmanDeleteIndex() {
+	rm -f "${1}"
+	return 0
+}
+
+projmanDeleteDirTree() {
+	rm -rf "${1}"
+	return 0
+}
+
+projmanDelete() {
+	if ! projmanIsConfigured; then return 1; fi
+	if ! argNotZero "${2}"; then
+		echo "specify the projects name for deletion."
+		return 1
+	fi
+
+	if ! projmanHasIndex "${2}"; then
+		echo "project is not indexed, aborting."
+		return 1
+	fi
+
+	if ! projmanHasDirTree "${2}"; then
+		echo "project exists but the directory does not... abort."
+		return 1
+	fi
+
+	if projmanDeleteDirTree "${2}"; then return 1; fi
+	if projmanDeleteIndex "${2}"; then return 1; fi
+	return 0
+}
+
 
 #config
 projmanConfigInit() {
@@ -132,7 +184,7 @@ projmanHelp() {
 }
 
 case "${1}" in
-	"new")    projmanNew "${@}";;
+	"create") projmanCreate "${@}";;
 	"delete") projmanDelete "${@}";;
 	"list")   projmanList "${@}";;
 	"help")   projmanHelp "${@}";;
