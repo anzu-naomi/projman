@@ -152,38 +152,11 @@ projmanDelete() {
 	return 0
 }
 
-
-#config
-projmanConfigInit() {
-	if projmanIsConfigured; then
-		echo "cannot initialize projman: already configured."
-		return 1
-	fi
-
-	mkdir "${projmanDir}"
-	mkdir "${indexDir}"
-	touch "${configFile}"
-	touch "${helpFile}"
-
-	return 0
-}
-
-#do not do the config yet.
-projmanConfig() {
-	case "${2}" in 
-		"init") projmanConfigInit "${@}";;
-	esac
-	return 0
-}
-
-#help
-projmanHelp() {
-	if [ -f "${helpFile}" ]; then
-		cat "${helpFile}"
-		return 0
-	fi
-	return 1
-}
+#
+#
+# entry point
+#
+#
 
 case "${1}" in
 	"create") projmanCreate "${@}";;
