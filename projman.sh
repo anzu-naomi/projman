@@ -3,12 +3,18 @@
 #first ting: implement basic commands, new, delete, list, and config
 #niceties to add: goto, help
 
+#done impl: "create", "delete"
+
 projmanDir="${HOME}/.projman"
 configFile="${projmanDir}/projman.conf"
 helpFile="${projmanDir}/help.txt"
 indexDir="${projmanDir}/index"
 
-#utilities
+#
+#
+# utilities
+#
+#
 argIsZero() {
 	if [ -z "${1}" ]; then return 0; fi
 	return 1
@@ -45,7 +51,11 @@ deleteDir() {
 	return 1
 }
 
-#projmanUtilities
+#
+#
+# projman utilities
+#
+#
 projmanTestForIndex() {
 	if testForFile "${projmanDir}/${1}"; then return 0; fi
 	return 1
@@ -84,13 +94,33 @@ projmanHasIndexDir() {
 }
 
 projmanIsConfigured() {
+	echo "check if configured..."
 	if ! projmanHasConfigFile; then return 1; fi
 	if ! projmanHasIndexDir; then return 1; fi
 	return 0
 }
 
-#new
+
+#
+#
+# help
+#
+#
+projmanHelp() {
+	if [ -f "${helpFile}" ]; then
+		cat "${helpFile}"
+		return 0
+	fi
+	return 1
+}
+
+#
+#
+# create
+#
+#
 projmanCreateIndex() {
+	echo "creating index..."
 	indexFilePath="${indexDir}/${1}"
 	indexFileContent="${2}"
 	if projmanTestForIndex "${1}"; then
@@ -102,6 +132,7 @@ projmanCreateIndex() {
 }
 
 projmanCreateDirTree() {
+	echo "creating dir tree..."
 	if testForDir "$(pwd)/${1}"; then 
 		echo "there is a directory named \"${1}\" here. abort."
 		return 1
@@ -114,6 +145,7 @@ projmanCreateDirTree() {
 }
 
 projmanCreate() {
+	echo "creating \"${2}\"..."
 	if argIsZero "${2}"; then 
 		echo "specify the new project's name."
 		return 1 
@@ -122,10 +154,15 @@ projmanCreate() {
 
 	if ! projmanCreateDirTree "${2}"; then return 1; fi
 	if ! projmanCreateIndex "${2}" "$(pwd)/${2}"; then return 1; fi
+	echo "done."
 	return 0
 }
 
-#delete
+#
+#
+# delete
+#
+#
 projmanDeleteIndex() {
 	echo "deleting index"
 	if deleteFile "${indexDir}/${1}"; then return 0; fi
@@ -154,10 +191,22 @@ projmanDelete() {
 
 #
 #
+# list
+#
+#
+projmanList() {
+	if ! projmanIsConfigured; then return 1; fi
+	for file in "${indexDir}"/*; do
+		echo "${file##*/} > $(readFile "${file}")"
+	done
+	return 0
+}
+
+#
+#
 # entry point
 #
 #
-
 case "${1}" in
 	"create") projmanCreate "${@}";;
 	"delete") projmanDelete "${@}";;
