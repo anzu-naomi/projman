@@ -52,8 +52,7 @@ projmanTestForIndex() {
 }
 
 projmanReadIndex() {
-	echo "reading index"
-	if cat "${projmanDir}/${1}"; then return 0; fi
+	if cat "${indexDir}/${1}"; then return 0; fi
 	return 1;
 }
 
