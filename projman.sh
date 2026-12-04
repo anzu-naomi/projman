@@ -47,7 +47,6 @@ deleteDir() {
 
 #projmanUtilities
 projmanTestForIndex() {
-	echo "testing index"
 	if testForFile "${projmanDir}/${1}"; then return 0; fi
 	return 1
 }
