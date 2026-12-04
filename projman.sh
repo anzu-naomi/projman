@@ -47,24 +47,20 @@ deleteDir() {
 
 #projmanUtilities
 projmanTestForIndex() {
+	echo "testing index"
 	if testForFile "${projmanDir}/${1}"; then return 0; fi
 	return 1
 }
 
 projmanReadIndex() {
+	echo "reading index"
 	if cat "${projmanDir}/${1}"; then return 0; fi
 	return 1;
 }
 
-#POSSIBLY REDUNDANT
-projmanTestForDirFromIndex() {
-	if testForDir "$(projmanReadIndex "${1}")"; then return 0; fi
-	return 1
-}
-
 #projman checkers
 projmanHasDir() {
-	if  testForDir "${projmanDir}"; then return 0; fi
+	if testForDir "${projmanDir}"; then return 0; fi
 	
 	echo "projman is not initialized. consider setting it up."
 	echo "see \"projman help\" for more details on usage."
@@ -97,13 +93,21 @@ projmanIsConfigured() {
 
 #new
 projmanCreateIndex() {
-	if projmanTestForIndex "${1}"; then return 1; fi
-	writeFile "${projmanDir}/${1}" "${2}"
+	indexFilePath="${indexDir}/${1}"
+	indexFileContent="${2}"
+	if projmanTestForIndex "${1}"; then
+		echo "index \"${1}\" already exists. abort."
+		return 1
+	fi
+	writeFile "${indexFilePath}" "${indexFileContent}"
 	return 0;
 }
 
 projmanCreateDirTree() {
-	if testForDir "$(pwd)/${1}"; then return 1; fi
+	if testForDir "$(pwd)/${1}"; then 
+		echo "there is a directory named \"${1}\" here. abort."
+		return 1
+	fi
 
 	mkdir "${1}"
 	mkdir "${1}/bin" "${1}/obj" "${1}/lib" "${1}/src"
@@ -118,22 +122,24 @@ projmanCreate() {
 	fi
 	if ! projmanIsConfigured; then return 1; fi
 
-	if ! projmanCreateIndex "${2}" "$(pwd)/${2}"; then return 1; fi
 	if ! projmanCreateDirTree "${2}"; then return 1; fi
+	if ! projmanCreateIndex "${2}" "$(pwd)/${2}"; then return 1; fi
 	return 0
 }
 
 #delete
 projmanDeleteIndex() {
-	if ! projmanTestForIndex; then return 1; fi
+	echo "deleting index"
 	if deleteFile "${indexDir}/${1}"; then return 0; fi
 	return 1
 }
 
 projmanDeleteDirTree() {
-	if ! projmanTestForDirFromIndex "${1}" ; then return 1; fi
-	if deleteDir "$(projmanReadIndex "${1}")"; then return 0; fi
-	return 1
+	echo "deleting dir tree"
+	directory="$(projmanReadIndex "${1}")" 
+	if ! testForDir "${directory}"; then return 1; fi
+	if ! deleteDir "${directory}"; then return 1; fi
+	return 0
 }
 
 projmanDelete() {
